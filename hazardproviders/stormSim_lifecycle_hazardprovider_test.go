@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"testing"
 	"time"
+
+	"github.com/USACE/go-consequences/geography"
 )
 
 func Test_ParseReachesFile(t *testing.T) {}
@@ -87,4 +89,54 @@ func Test_ParseResponsesFile(t *testing.T) {
 		}
 	}
 
+}
+
+func Test_ParseErosionFile(t *testing.T) {
+	fp := "/workspaces/consequences-runner/data/coastal/erosion_LC0.parquet"
+	ln := "erosion_LC0"
+	dr := "PARQUET"
+	ri := "DE001"
+	ev := []string{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17"}
+
+	res, err := parseErosionFile(fp, ln, dr, ri, ev, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	efc := 6002
+
+	for _, r := range res {
+		fc, _ := r.layer.FeatureCount(true)
+		if fc != efc {
+			t.Fatalf("Erosion profile had %d features. Expected %d", fc, efc)
+		}
+	}
+}
+
+func Test_ErosionPercent(t *testing.T) {
+	fp := "/workspaces/consequences-runner/data/coastal/erosion_LC0.parquet"
+	ln := "erosion_LC0"
+	dr := "PARQUET"
+	ri := "DE001"
+	ev := []string{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17"}
+
+	res, err := parseErosionFile(fp, ln, dr, ri, ev, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	x := -75.0774268
+	y := 38.7104625
+	loc := geography.Point{}
+	loc.AddPoint(x, y, 0)
+
+	got, err := res[0].ErosionPercent(loc)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	expected := 0.6
+
+	if got != expected {
+		t.Fatalf("Erosion percent was %f, expected %f", got, expected)
+	}
 }
